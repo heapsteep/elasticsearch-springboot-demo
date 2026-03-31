@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Orders Search System &mdash; Spring Boot + PostgreSQL + Elasticsearch</title>
+    <style>
+        :root {
+            --bg: #0f172a;
+            --surface: #1e293b;
+            --surface2: #334155;
+            --border: #475569;
+            --text: #e2e8f0;
+            --muted: #94a3b8;
+            --accent: #38bdf8;
+            --accent2: #818cf8;
+            --green: #34d399;
+            --orange: #fb923c;
+            --red: #f87171;
+            --code-bg: #0d1117;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.7;
+        }
+        .container { max-width: 900px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+
+        /* ---- header ---- */
+        header { text-align: center; padding: 3rem 0 2rem; }
+        header h1 { font-size: 2.4rem; font-weight: 800; background: linear-gradient(135deg, var(--accent), var(--accent2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        header p.subtitle { color: var(--muted); font-size: 1.1rem; margin-top: .5rem; }
+        .tags { display: flex; gap: .5rem; justify-content: center; flex-wrap: wrap; margin-top: 1rem; }
+        .tag { background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: .2rem .8rem; font-size: .8rem; color: var(--accent); }
+
+        /* ---- toc ---- */
+        nav.toc { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem 2rem; margin: 2rem 0; }
+        nav.toc h2 { font-size: 1.1rem; margin-bottom: .8rem; color: var(--accent); }
+        nav.toc ol { padding-left: 1.4rem; }
+        nav.toc li { margin: .35rem 0; }
+        nav.toc a { color: var(--text); text-decoration: none; }
+        nav.toc a:hover { color: var(--accent); text-decoration: underline; }
+
+        /* ---- sections ---- */
+        section { margin-top: 2.5rem; }
+        h2 { font-size: 1.5rem; font-weight: 700; color: var(--accent); border-bottom: 2px solid var(--surface2); padding-bottom: .4rem; margin-bottom: 1rem; }
+        h3 { font-size: 1.15rem; font-weight: 600; color: var(--accent2); margin: 1.4rem 0 .6rem; }
+        p, li { margin-bottom: .6rem; }
+        ul, ol { padding-left: 1.5rem; }
+        a { color: var(--accent); }
+        strong { color: #f1f5f9; }
+
+        /* ---- code ---- */
+        pre { background: var(--code-bg); border: 1px solid var(--border); border-radius: 10px; padding: 1rem 1.2rem; overflow-x: auto; margin: 1rem 0; font-size: .88rem; line-height: 1.55; }
+        code { font-family: 'Cascadia Code', 'Fira Code', 'JetBrains Mono', monospace; }
+        p code, li code { background: var(--surface2); padding: .15rem .4rem; border-radius: 4px; font-size: .88em; color: var(--green); }
+
+        /* ---- diagram ---- */
+        .diagram { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem; text-align: center; margin: 1.2rem 0; font-family: monospace; font-size: .95rem; line-height: 1.8; color: var(--muted); }
+        .diagram .highlight { color: var(--accent); font-weight: 700; }
+        .diagram .highlight2 { color: var(--green); font-weight: 700; }
+
+        /* ---- callout ---- */
+        .callout { border-left: 4px solid var(--accent); background: var(--surface); border-radius: 0 10px 10px 0; padding: 1rem 1.2rem; margin: 1rem 0; }
+        .callout.warn { border-left-color: var(--orange); }
+        .callout.err  { border-left-color: var(--red); }
+        .callout .label { font-weight: 700; font-size: .85rem; text-transform: uppercase; margin-bottom: .3rem; }
+        .callout .label.info { color: var(--accent); }
+        .callout .label.warn { color: var(--orange); }
+        .callout .label.err  { color: var(--red); }
+
+        /* ---- table ---- */
+        table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: .92rem; }
+        th, td { padding: .6rem .8rem; border: 1px solid var(--border); text-align: left; }
+        th { background: var(--surface2); color: var(--accent); font-weight: 600; }
+        td { background: var(--surface); }
+
+        /* ---- footer ---- */
+        footer { text-align: center; color: var(--muted); font-size: .85rem; margin-top: 4rem; padding-top: 2rem; border-top: 1px solid var(--border); }
+    </style>
+</head>
+<body>
+<div class="container">
+
+<!-- ============ HEADER ============ -->
+<header>
+    <h1>Orders Search System</h1>
+    <p class="subtitle">Spring Boot + PostgreSQL + Elasticsearch &mdash; A Hands-On Learning Guide</p>
+    <div class="tags">
+        <span class="tag">Java 21</span>
+        <span class="tag">Spring Boot 3.3</span>
+        <span class="tag">Gradle (Groovy)</span>
+        <span class="tag">Lombok</span>
+        <span class="tag">PostgreSQL</span>
+        <span class="tag">Elasticsearch</span>
+        <span class="tag">Docker</span>
+    </div>
+</header>
+
+<!-- ============ TABLE OF CONTENTS ============ -->
+<nav class="toc">
+    <h2>Table of Contents</h2>
+    <ol>
+        <li><a href="#overview">What This Project Does</a></li>
+        <li><a href="#architecture">Architecture Overview</a></li>
+        <li><a href="#prerequisites">Prerequisites</a></li>
+        <li><a href="#project-structure">Project Structure</a></li>
+        <li><a href="#build-config">Build &amp; Configuration</a></li>
+        <li><a href="#domain">Domain Model &mdash; JPA Entity</a></li>
+        <li><a href="#es-document">Elasticsearch Document</a></li>
+        <li><a href="#repositories">Repositories</a></li>
+        <li><a href="#service">Service Layer &mdash; Dual-Write &amp; Search</a></li>
+        <li><a href="#controller">REST Controller</a></li>
+        <li><a href="#seed-data">Seed Data on Startup</a></li>
+        <li><a href="#running">Running the Application</a></li>
+        <li><a href="#api-testing">API Testing (curl examples)</a></li>
+        <li><a href="#gotchas">Gotchas &amp; Troubleshooting</a></li>
+        <li><a href="#why-es">Why Elasticsearch? (vs plain SQL)</a></li>
+        <li><a href="#fuzzy-search">Deep Dive: Fuzzy Search</a></li>
+        <li><a href="#tradeoffs">Trade-offs &amp; When NOT to Use ES</a></li>
+    </ol>
+</nav>
+
+<!-- ============ 1. OVERVIEW ============ -->
+<section id="overview">
+    <h2>1. What This Project Does</h2>
+    <p>
+        This is a <strong>production-style reference project</strong> that demonstrates how to keep
+        transactional data in <strong>PostgreSQL</strong> (the source of truth) while indexing the same
+        data into <strong>Elasticsearch</strong> for fast, flexible search.
+    </p>
+    <ul>
+        <li>Orders are <strong>created</strong> via a REST API and persisted in PostgreSQL.</li>
+        <li>Each order is <strong>immediately indexed</strong> into Elasticsearch after the DB write.</li>
+        <li>A <strong>search API</strong> queries Elasticsearch &mdash; supporting full-text search, fuzzy matching, field boosting, and numeric/status filters.</li>
+        <li>A <strong>get-by-id</strong> endpoint reads directly from PostgreSQL.</li>
+    </ul>
+</section>
+
+<!-- ============ 2. ARCHITECTURE ============ -->
+<section id="architecture">
+    <h2>2. Architecture Overview</h2>
+    <div class="diagram">
+        <span class="highlight">Client (curl / Postman / Browser)</span><br>
+        &darr;<br>
+        <span class="highlight">Spring Boot REST API</span> (port 8080)<br>
+        &darr;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&darr;<br>
+        <span class="highlight2">JPA &rarr; PostgreSQL</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="highlight2">ES Client &rarr; Elasticsearch</span><br>
+        (transactions, source of truth)&nbsp;&nbsp;&nbsp;(search &amp; filters)
+    </div>
+    <div class="callout">
+        <div class="label info">Key Principle</div>
+        PostgreSQL is <strong>always</strong> the source of truth. Elasticsearch is a <strong>read-optimized copy</strong>.
+        If ES is down, orders are still saved to Postgres and an error is logged so you can reindex later.
+    </div>
+</section>
+
+<!-- ============ 3. PREREQUISITES ============ -->
+<section id="prerequisites">
+    <h2>3. Prerequisites</h2>
+    <table>
+        <tr><th>Tool</th><th>Version / Notes</th></tr>
+        <tr><td>Java</td><td>21 (JDK)</td></tr>
+        <tr><td>Gradle</td><td>8.7+ (wrapper included)</td></tr>
+        <tr><td>PostgreSQL</td><td>Running on <code>localhost:5432</code> (Docker)</td></tr>
+        <tr><td>Elasticsearch</td><td>Running on <code>localhost:9200</code> (Docker)</td></tr>
+    </table>
+    <p>Both PostgreSQL and Elasticsearch are assumed to be running via Docker Compose.</p>
+    <h3>Create the Database</h3>
+    <pre><code>-- via psql
+psql -h localhost -U postgres -c "CREATE DATABASE ordersdb;"
+
+-- or via Docker
+docker exec -it postgres psql -U postgres -c "CREATE DATABASE ordersdb;"</code></pre>
+</section>
+
+<!-- ============ 4. PROJECT STRUCTURE ============ -->
+<section id="project-structure">
+    <h2>4. Project Structure</h2>
+    <pre><code>elasticsearch-springboot-demo/
+├── build.gradle                        # Gradle build (Groovy DSL)
+├── settings.gradle
+├── gradlew / gradlew.bat               # Gradle wrapper
+├── src/main/resources/
+│   └── application.yml                 # Datasource, ES, actuator config
+└── src/main/java/com/example/orders/
+    ├── ElasticsearchSpringbootDemoApplication.java   # @SpringBootApplication
+    ├── domain/
+    │   ├── Order.java                  # JPA entity (PostgreSQL)
+    │   └── OrderStatus.java            # Enum: PENDING, SHIPPED, etc.
+    ├── search/
+    │   └── OrderDocument.java          # ES @Document (index: "orders")
+    ├── repository/
+    │   ├── OrderRepository.java        # JpaRepository&lt;Order, UUID&gt;
+    │   └── OrderSearchRepository.java  # ElasticsearchRepository
+    ├── service/
+    │   ├── OrderService.java           # Dual-write + ES search logic
+    │   └── OrderMapper.java            # Entity &harr; Document &harr; DTO
+    ├── api/
+    │   ├── OrderController.java        # REST endpoints
+    │   └── dto/
+    │       ├── OrderRequest.java       # Validated input DTO
+    │       └── OrderResponse.java      # Output DTO
+    └── config/
+        └── DataInitializer.java        # Seeds 5 demo orders on startup</code></pre>
+</section>
+
+<!-- ============ 5. BUILD & CONFIG ============ -->
+<section id="build-config">
+    <h2>5. Build &amp; Configuration</h2>
+
+    <h3>build.gradle</h3>
+    <pre><code>plugins {
+    id 'java'
+    id 'org.springframework.boot' version '3.3.2'
+    id 'io.spring.dependency-management' version '1.1.5'
+}
+
+group = 'com.example.orders'
+version = '0.0.1-SNAPSHOT'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+dependencies {
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+    implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+    implementation 'org.springframework.boot:spring-boot-starter-data-elasticsearch'
+    implementation 'org.springframework.boot:spring-boot-starter-validation'
+    implementation 'org.springframework.boot:spring-boot-starter-actuator'
+
+    runtimeOnly 'org.postgresql:postgresql'
+
+    compileOnly 'org.projectlombok:lombok'
+    annotationProcessor 'org.projectlombok:lombok'
+
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+}</code></pre>
+
+    <h3>application.yml</h3>
+    <pre><code>spring:
+  application:
+    name: elasticsearch-springboot-demo
+  datasource:
+    url: jdbc:postgresql://localhost:5432/ordersdb
+    username: postgres
+    password: postgres
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+  elasticsearch:
+    uris: http://localhost:9200
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: always
+
+logging:
+  level:
+    org.springframework.data.elasticsearch: INFO
+    org.hibernate.SQL: DEBUG</code></pre>
+</section>
+
+<!-- ============ 6. DOMAIN ============ -->
+<section id="domain">
+    <h2>6. Domain Model &mdash; JPA Entity</h2>
+    <p>The <code>Order</code> entity maps to the <code>orders</code> table in PostgreSQL. The primary key is a UUID auto-generated by Hibernate.</p>
+    <pre><code>@Entity
+@Table(name = "orders")
+@Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
+public class Order {
+
+    @Id
+    @GeneratedValue
+    private UUID id;
+
+    @Column(nullable = false)
+    private String customerName;
+
+    @Column(nullable = false)
+    private String email;
+
+    @Column(nullable = false)
+    private BigDecimal totalAmount;
+
+    @Column(nullable = false, length = 3)
+    private String currency;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 32)
+    private OrderStatus status;   // PENDING, PROCESSING, SHIPPED, DELIVERED, CANCELLED
+
+    @Column(nullable = false)
+    private LocalDateTime createdAt;
+
+    @Column(nullable = false)
+    private LocalDateTime updatedAt;
+
+    @PrePersist
+    public void prePersist() {
+        createdAt = LocalDateTime.now();
+        updatedAt = createdAt;
+    }
+
+    @PreUpdate
+    public void preUpdate() {
+        updatedAt = LocalDateTime.now();
+    }
+}</code></pre>
+</section>
+
+<!-- ============ 7. ES DOCUMENT ============ -->
+<section id="es-document">
+    <h2>7. Elasticsearch Document</h2>
+    <p>A separate class annotated with <code>@Document</code> maps to the <code>orders</code> ES index. Dates use <code>Instant</code> to avoid LocalDateTime/offset conversion issues with ES.</p>
+    <pre><code>@Document(indexName = "orders")
+@Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
+public class OrderDocument {
+
+    @Id
+    private UUID id;
+
+    @Field(type = FieldType.Text)         // full-text analyzed (tokenized, lowercased)
+    private String customerName;
+
+    @Field(type = FieldType.Keyword)      // exact match only
+    private String email;
+
+    @Field(type = FieldType.Double)
+    private BigDecimal totalAmount;
+
+    @Field(type = FieldType.Keyword)
+    private String currency;
+
+    @Field(type = FieldType.Keyword)
+    private OrderStatus status;
+
+    @Field(type = FieldType.Date, format = {
+        DateFormat.date_time,
+        DateFormat.date_optional_time,
+        DateFormat.basic_date_time
+    })
+    private Instant createdAt;
+
+    @Field(type = FieldType.Date, format = { /* same as above */ })
+    private Instant updatedAt;
+}</code></pre>
+
+    <div class="callout">
+        <div class="label info">Text vs Keyword</div>
+        <code>Text</code> fields are analyzed (tokenized, lowercased) &mdash; good for search. <code>Keyword</code> fields
+        are stored as-is &mdash; good for exact filters, sorting, and aggregations.
+    </div>
+</section>
+
+<!-- ============ 8. REPOSITORIES ============ -->
+<section id="repositories">
+    <h2>8. Repositories</h2>
+    <pre><code>// PostgreSQL (JPA)
+public interface OrderRepository extends JpaRepository&lt;Order, UUID&gt; {
+}
+
+// Elasticsearch
+public interface OrderSearchRepository extends ElasticsearchRepository&lt;OrderDocument, UUID&gt; {
+}</code></pre>
+    <p>Spring Data auto-detects which module each repository belongs to based on the entity annotations (<code>@Entity</code> vs <code>@Document</code>).</p>
+</section>
+
+<!-- ============ 9. SERVICE ============ -->
+<section id="service">
+    <h2>9. Service Layer &mdash; Dual-Write &amp; Search</h2>
+    <p>This is where the magic happens. The service handles:</p>
+    <ul>
+        <li><strong>Create</strong>: save to Postgres (transactional), then index to ES.</li>
+        <li><strong>Get by ID</strong>: read from Postgres (source of truth).</li>
+        <li><strong>Search</strong>: query Elasticsearch with a bool query combining text match, status filter, and amount range.</li>
+    </ul>
+    <pre><code>@Service
+@RequiredArgsConstructor
+@Slf4j
+public class OrderService {
+
+    private final OrderRepository orderRepository;
+    private final OrderSearchRepository orderSearchRepository;
+    private final ElasticsearchOperations elasticsearchOperations;
+
+    // ---- CREATE: Postgres first, then index to ES ----
+    @Transactional
+    public OrderResponse createOrder(OrderRequest request) {
+        Order order = OrderMapper.toEntity(request);
+        order = orderRepository.save(order);     // 1. persist in Postgres
+        indexOrder(order);                        // 2. index in Elasticsearch
+        return OrderMapper.toResponse(order);
+    }
+
+    // ---- GET BY ID: reads from Postgres ----
+    public OrderResponse getOrder(UUID id) {
+        return orderRepository.findById(id)
+                .map(OrderMapper::toResponse)
+                .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, "Order not found"));
+    }
+
+    // ---- SEARCH: queries Elasticsearch ----
+    public List&lt;OrderResponse&gt; searchOrders(
+            String query, BigDecimal minTotal, BigDecimal maxTotal, OrderStatus status) {
+
+        BoolQuery.Builder boolQuery = QueryBuilders.bool();
+        boolean hasCriteria = false;
+
+        // Full-text search with fuzzy matching &amp; field boosting
+        if (StringUtils.hasText(query)) {
+            boolQuery.should(QueryBuilders.multiMatch(m -> m
+                    .query(query)
+                    .fields("customerName^2", "email", "status")
+                    .fuzziness("AUTO")
+            ));
+            boolQuery.minimumShouldMatch("1");
+            hasCriteria = true;
+        }
+
+        // Exact status filter
+        if (status != null) {
+            boolQuery.filter(QueryBuilders.term(
+                t -> t.field("status").value(status.name())));
+            hasCriteria = true;
+        }
+
+        // Amount range filter
+        if (minTotal != null || maxTotal != null) {
+            boolQuery.filter(QueryBuilders.range(r -> {
+                r.field("totalAmount");
+                if (minTotal != null) r.gte(JsonData.of(minTotal));
+                if (maxTotal != null) r.lte(JsonData.of(maxTotal));
+                return r;
+            }));
+            hasCriteria = true;
+        }
+
+        Query searchQuery = hasCriteria
+                ? boolQuery.build()._toQuery()
+                : QueryBuilders.matchAll().build()._toQuery();
+
+        NativeQuery nativeQuery = NativeQuery.builder()
+                .withQuery(searchQuery)
+                .withPageable(PageRequest.of(0, 50))
+                .build();
+
+        SearchHits&lt;OrderDocument&gt; hits =
+            elasticsearchOperations.search(nativeQuery, OrderDocument.class);
+
+        return hits.getSearchHits().stream()
+                .map(SearchHit::getContent)
+                .map(OrderMapper::fromDocument)
+                .toList();
+    }
+
+    // Resilient indexing: if ES is down, order is still in Postgres
+    private void indexOrder(Order order) {
+        try {
+            orderSearchRepository.save(OrderMapper.toDocument(order));
+        } catch (Exception ex) {
+            log.error("Order {} saved to PostgreSQL but failed to index", order.getId(), ex);
+        }
+    }
+}</code></pre>
+</section>
+
+<!-- ============ 10. CONTROLLER ============ -->
+<section id="controller">
+    <h2>10. REST Controller</h2>
+    <pre><code>@RestController
+@RequestMapping("/api/orders")
+@RequiredArgsConstructor
+public class OrderController {
+
+    private final OrderService orderService;
+
+    @PostMapping
+    public ResponseEntity&lt;OrderResponse&gt; create(@Valid @RequestBody OrderRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                             .body(orderService.createOrder(request));
+    }
+
+    @GetMapping("/{id}")
+    public OrderResponse getById(@PathVariable UUID id) {
+        return orderService.getOrder(id);
+    }
+
+    @GetMapping("/search")
+    public List&lt;OrderResponse&gt; search(
+            @RequestParam(value = "q", required = false)        String query,
+            @RequestParam(value = "minTotal", required = false) BigDecimal minTotal,
+            @RequestParam(value = "maxTotal", required = false) BigDecimal maxTotal,
+            @RequestParam(value = "status", required = false)   OrderStatus status) {
+        return orderService.searchOrders(query, minTotal, maxTotal, status);
+    }
+}</code></pre>
+    <table>
+        <tr><th>Method</th><th>Endpoint</th><th>Source</th><th>Description</th></tr>
+        <tr><td>POST</td><td><code>/api/orders</code></td><td>Postgres + ES</td><td>Create an order</td></tr>
+        <tr><td>GET</td><td><code>/api/orders/{id}</code></td><td>Postgres</td><td>Fetch by ID</td></tr>
+        <tr><td>GET</td><td><code>/api/orders/search</code></td><td>Elasticsearch</td><td>Full-text search + filters</td></tr>
+    </table>
+</section>
+
+<!-- ============ 11. SEED DATA ============ -->
+<section id="seed-data">
+    <h2>11. Seed Data on Startup</h2>
+    <p>A <code>CommandLineRunner</code> inserts 5 demo orders on first boot (only when the table is empty):</p>
+    <table>
+        <tr><th>Customer</th><th>Email</th><th>Total</th><th>Currency</th><th>Status</th></tr>
+        <tr><td>Alice Johnson</td><td>alice@example.com</td><td>149.99</td><td>USD</td><td>PENDING</td></tr>
+        <tr><td>Bob Smith</td><td>bob@example.com</td><td>299.00</td><td>USD</td><td>SHIPPED</td></tr>
+        <tr><td>Carla Gomez</td><td>carla@example.com</td><td>89.49</td><td>EUR</td><td>PROCESSING</td></tr>
+        <tr><td>Deepak Rao</td><td>deepak@example.com</td><td>540.00</td><td>USD</td><td>DELIVERED</td></tr>
+        <tr><td>Elena Petrova</td><td>elena@example.com</td><td>39.95</td><td>EUR</td><td>CANCELLED</td></tr>
+    </table>
+</section>
+
+<!-- ============ 12. RUNNING ============ -->
+<section id="running">
+    <h2>12. Running the Application</h2>
+
+    <h3>Step 1 &mdash; Ensure Docker services are up</h3>
+    <pre><code># PostgreSQL on localhost:5432 and Elasticsearch on localhost:9200
+docker ps</code></pre>
+
+    <h3>Step 2 &mdash; Create the database (one-time)</h3>
+    <pre><code>psql -h localhost -U postgres -c "CREATE DATABASE ordersdb;"</code></pre>
+
+    <h3>Step 3 &mdash; Start the app</h3>
+    <pre><code>./gradlew bootRun</code></pre>
+
+    <h3>Step 4 &mdash; Verify</h3>
+    <pre><code># Health check (should return {"status":"UP"} with DB and ES details)
+curl http://localhost:8080/actuator/health
+
+# Count documents in ES index
+curl http://localhost:9200/orders/_count</code></pre>
+</section>
+
+<!-- ============ 13. API TESTING ============ -->
+<section id="api-testing">
+    <h2>13. API Testing (curl examples)</h2>
+
+    <h3>Create an Order</h3>
+    <pre><code>curl -X POST http://localhost:8080/api/orders \
+  -H "Content-Type: application/json" \
+  -d '{
+        "customerName": "Test User",
+        "email": "test@example.com",
+        "totalAmount": 120.50,
+        "currency": "USD",
+        "status": "PENDING"
+      }'</code></pre>
+    <p>Returns <code>201 Created</code> with the full order object including the generated <code>id</code>.</p>
+
+    <h3>Search by Name (full-text, fuzzy)</h3>
+    <pre><code># Exact name
+curl "http://localhost:8080/api/orders/search?q=alice"
+
+# Typo &mdash; fuzzy still matches "Alice"
+curl "http://localhost:8080/api/orders/search?q=alce"</code></pre>
+
+    <h3>Filter by Status</h3>
+    <pre><code>curl "http://localhost:8080/api/orders/search?status=SHIPPED"</code></pre>
+
+    <h3>Filter by Amount Range</h3>
+    <pre><code>curl "http://localhost:8080/api/orders/search?minTotal=100&amp;maxTotal=300"</code></pre>
+
+    <h3>Combine Text + Filters</h3>
+    <pre><code>curl "http://localhost:8080/api/orders/search?q=bob&amp;status=SHIPPED&amp;minTotal=200"</code></pre>
+
+    <h3>Get All (no filters &rarr; match_all)</h3>
+    <pre><code>curl "http://localhost:8080/api/orders/search"</code></pre>
+
+    <h3>Get by ID (from PostgreSQL)</h3>
+    <pre><code>curl http://localhost:8080/api/orders/{id}</code></pre>
+
+    <h3>Query Elasticsearch Directly</h3>
+    <pre><code># Raw ES search
+curl "http://localhost:9200/orders/_search?q=alice"
+
+# See the index mapping
+curl "http://localhost:9200/orders/_mapping?pretty"
+
+# Count docs
+curl "http://localhost:9200/orders/_count"</code></pre>
+</section>
+
+<!-- ============ 14. GOTCHAS ============ -->
+<section id="gotchas">
+    <h2>14. Gotchas &amp; Troubleshooting</h2>
+    <p>Issues we encountered during setup and how we solved them:</p>
+
+    <div class="callout err">
+        <div class="label err">Error: GradleWrapperMain not found</div>
+        <p><strong>Cause:</strong> The <code>gradle/wrapper/gradle-wrapper.jar</code> was missing.</p>
+        <p><strong>Fix:</strong> Run <code>gradle wrapper --gradle-version 8.7</code> using a system Gradle installation to regenerate the wrapper JAR and scripts.</p>
+    </div>
+
+    <div class="callout err">
+        <div class="label err">Error: database "orders" does not exist</div>
+        <p><strong>Cause:</strong> The PostgreSQL database hadn't been created yet.</p>
+        <p><strong>Fix:</strong> <code>psql -h localhost -U postgres -c "CREATE DATABASE ordersdb;"</code></p>
+    </div>
+
+    <div class="callout err">
+        <div class="label err">Error: invalid value for parameter "TimeZone": "Asia/Calcutta"</div>
+        <p><strong>Cause:</strong> The JVM sends the system timezone to Postgres; older Postgres doesn't recognise "Asia/Calcutta" (renamed to "Asia/Kolkata").</p>
+        <p><strong>Fix:</strong> Append <code>?options=-c%20TimeZone=UTC</code> to the datasource URL to force the session timezone.</p>
+    </div>
+
+    <div class="callout err">
+        <div class="label err">Error: identity column type must be smallint, integer, or bigint</div>
+        <p><strong>Cause:</strong> An existing <code>orders</code> table used <code>BIGINT</code> for the ID column; Hibernate tried to alter it to UUID.</p>
+        <p><strong>Fix:</strong> Drop the old table: <code>DROP TABLE IF EXISTS orders;</code> and let Hibernate recreate it with <code>ddl-auto: update</code>.</p>
+    </div>
+
+    <div class="callout err">
+        <div class="label err">Error: Unsupported field: OffsetSeconds (LocalDateTime &rarr; ES)</div>
+        <p><strong>Cause:</strong> Elasticsearch date formats like <code>date_time</code> expect an offset (e.g. <code>+00:00</code>), but <code>LocalDateTime</code> has no offset.</p>
+        <p><strong>Fix:</strong> Changed the ES document to use <code>java.time.Instant</code> for date fields. The mapper converts <code>LocalDateTime &rarr; Instant</code> (via UTC) when indexing and back when reading.</p>
+    </div>
+
+    <div class="callout warn">
+        <div class="label warn">Tip: Reset ES Index</div>
+        <p>If the ES mapping changes, delete the index and restart:</p>
+        <pre><code>curl -X DELETE http://localhost:9200/orders
+./gradlew bootRun</code></pre>
+    </div>
+</section>
+
+<!-- ============ 15. WHY ES ============ -->
+<section id="why-es">
+    <h2>15. Why Elasticsearch? (vs plain SQL)</h2>
+    <p>You <em>could</em> run the same search against PostgreSQL with <code>LIKE</code> or <code>ILIKE</code>. So why add another system?</p>
+
+    <table>
+        <tr><th>Feature</th><th>PostgreSQL</th><th>Elasticsearch</th></tr>
+        <tr><td>Exact match / filters</td><td>Excellent</td><td>Excellent</td></tr>
+        <tr><td>Full-text search</td><td>Basic (<code>tsvector</code>)</td><td>First-class, highly tunable</td></tr>
+        <tr><td>Fuzzy / typo tolerance</td><td>Not built-in</td><td>Built-in (Levenshtein edits)</td></tr>
+        <tr><td>Relevance scoring</td><td>Limited</td><td>TF-IDF / BM25 out of the box</td></tr>
+        <tr><td>Synonyms / stemming</td><td>Manual config</td><td>Rich analyzer pipeline</td></tr>
+        <tr><td>Aggregations / facets</td><td>GROUP BY (slower at scale)</td><td>Sub-second, purpose-built</td></tr>
+        <tr><td>Read scaling</td><td>Vertical (replicas possible)</td><td>Horizontal shard-based</td></tr>
+        <tr><td>Operational complexity</td><td>Low (you already run it)</td><td>Higher (another cluster)</td></tr>
+    </table>
+
+    <p><strong>Bottom line:</strong> For small datasets with simple filters, Postgres alone is fine. Add Elasticsearch when you need rich search UX, typo tolerance, relevance ranking, or need to offload heavy read traffic from your OLTP database.</p>
+</section>
+
+<!-- ============ 16. FUZZY SEARCH ============ -->
+<section id="fuzzy-search">
+    <h2>16. Deep Dive: Fuzzy Search</h2>
+
+    <h3>What is Fuzzy Search?</h3>
+    <p>Fuzzy search finds documents that <strong>approximately match</strong> the query, tolerating typos and small differences. Elasticsearch implements it using <strong>Levenshtein edit distance</strong>.</p>
+
+    <h3>What counts as an "edit"?</h3>
+    <table>
+        <tr><th>Edit Type</th><th>Example</th><th>Edits</th></tr>
+        <tr><td>Replace a character</td><td>"al<strong>i</strong>se" &rarr; "al<strong>i</strong>ce"</td><td>1</td></tr>
+        <tr><td>Insert a character</td><td>"alce" &rarr; "al<strong>i</strong>ce"</td><td>1</td></tr>
+        <tr><td>Delete a character</td><td>"all<strong>l</strong>ice" &rarr; "alice"</td><td>1</td></tr>
+        <tr><td>Transpose two characters</td><td>"a<strong>il</strong>ce" &rarr; "a<strong>li</strong>ce"</td><td>1</td></tr>
+    </table>
+
+    <h3>How it works in our code</h3>
+    <pre><code>boolQuery.should(QueryBuilders.multiMatch(m -> m
+        .query(query)
+        .fields("customerName^2", "email", "status")  // customerName is boosted 2x
+        .fuzziness("AUTO")                             // auto edit distance
+));</code></pre>
+    <ul>
+        <li><code>fuzziness("AUTO")</code> &mdash; ES picks the edit distance based on term length:
+            <ul>
+                <li>0&ndash;2 characters: exact match only</li>
+                <li>3&ndash;5 characters: 1 edit allowed</li>
+                <li>6+ characters: 2 edits allowed</li>
+            </ul>
+        </li>
+        <li><code>customerName^2</code> &mdash; matches on name are scored 2&times; higher than matches on email or status.</li>
+    </ul>
+
+    <h3>Tuning Knobs</h3>
+    <table>
+        <tr><th>Parameter</th><th>Default</th><th>Purpose</th></tr>
+        <tr><td><code>fuzziness</code></td><td>AUTO</td><td>Max allowed edits (0, 1, 2, or AUTO)</td></tr>
+        <tr><td><code>prefix_length</code></td><td>0</td><td>Require first N chars to match exactly before fuzziness kicks in</td></tr>
+        <tr><td><code>max_expansions</code></td><td>50</td><td>Limit how many candidate terms ES considers</td></tr>
+    </table>
+
+    <h3>Try it!</h3>
+    <pre><code># Exact
+curl "http://localhost:8080/api/orders/search?q=alice"
+
+# Typo (missing 'i') &mdash; still matches!
+curl "http://localhost:8080/api/orders/search?q=alce"
+
+# Transposition &mdash; still matches!
+curl "http://localhost:8080/api/orders/search?q=ailce"</code></pre>
+</section>
+
+<!-- ============ 17. TRADEOFFS ============ -->
+<section id="tradeoffs">
+    <h2>17. Trade-offs &amp; When NOT to Use ES</h2>
+
+    <h3>The Overhead</h3>
+    <ul>
+        <li><strong>Dual writes</strong> &mdash; every order is written to both Postgres and ES (extra I/O and latency).</li>
+        <li><strong>Eventual consistency</strong> &mdash; brief lag between DB commit and ES index refresh.</li>
+        <li><strong>Operational cost</strong> &mdash; another cluster to run, monitor, secure, and upgrade.</li>
+        <li><strong>Reindexing</strong> &mdash; when ES mappings change, you must delete the index and rebuild from Postgres.</li>
+    </ul>
+
+    <h3>When to Skip ES</h3>
+    <ul>
+        <li>Simple equality/range filters on small-to-moderate datasets.</li>
+        <li>No need for fuzzy matching, relevance scoring, or faceting.</li>
+        <li>Team lacks capacity to operate another stateful service.</li>
+    </ul>
+
+    <h3>When ES Shines</h3>
+    <ul>
+        <li>User-facing search boxes expecting Google-like experience.</li>
+        <li>Autocomplete, "did you mean?", synonyms, multilingual search.</li>
+        <li>Dashboards with fast aggregations (counts, histograms, top-N).</li>
+        <li>High read traffic that would overload the OLTP database.</li>
+        <li>Log/event analytics (ELK stack).</li>
+    </ul>
+
+    <div class="callout">
+        <div class="label info">Golden Rule</div>
+        <strong>PostgreSQL is always the source of truth.</strong> Elasticsearch is a read-optimized projection.
+        If ES goes down or gets corrupted, you can always rebuild it from Postgres.
+    </div>
+</section>
+
+<!-- ============ FOOTER ============ -->
+<footer>
+    <p>Orders Search System &mdash; A learning project for Elasticsearch with Spring Boot</p>
+    <p>Java 21 &bull; Spring Boot 3.3 &bull; Gradle &bull; PostgreSQL &bull; Elasticsearch</p>
+</footer>
+
+</div>
+</body>
+</html>
